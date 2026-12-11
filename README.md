@@ -73,7 +73,7 @@ Passing empty test methods does not meet the testing requirement.
 
 ## Student solution
 
-**Name / class:** _<fill in your name and class>_
+**Name / class:** Antonia Dineva, 12V
 
 ### Requirements
 
