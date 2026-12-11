@@ -1,29 +1,44 @@
-﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace ChatRoom.Data
 {
     public class ApplicationDbContext : IdentityDbContext<ChatUser>
     {
-        private bool seedDb = true;
+        private readonly bool seedDb;
 
+        // Database creation is done once at application startup (Program.cs),
+        // not in the constructor, so creating a context performs no I/O.
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, bool seedDb = true)
             : base(options)
         {
             this.seedDb = seedDb;
-            this.Database.EnsureCreated();
         }
 
-        public DbSet<ChatRoom> ChatRooms { get; set; }
+        public DbSet<ChatRoom> ChatRooms { get; set; } = null!;
 
-        public DbSet<Message> Messages { get; set; }
+        public DbSet<Message> Messages { get; set; } = null!;
 
-        public DbSet<ChatRoomUser> ChatRoomsUsers { get; set; }
+        public DbSet<ChatRoomUser> ChatRoomsUsers { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
-            builder.Entity<ChatRoomUser>()
-                .HasKey(cu => new { cu.ChatRoomId, UserId = cu.ChatUserId });
+            base.OnModelCreating(builder);
+
+            builder.Entity<ChatRoomUser>(entity =>
+            {
+                entity.HasKey(cu => new { cu.ChatRoomId, cu.ChatUserId });
+
+                entity.HasOne<ChatRoom>()
+                    .WithMany(r => r.Members)
+                    .HasForeignKey(cu => cu.ChatRoomId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(cu => cu.ChatUser)
+                    .WithMany(u => u.IsMemberOf)
+                    .HasForeignKey(cu => cu.ChatUserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
 
             builder
                 .Entity<ChatRoom>()
@@ -39,12 +54,10 @@ namespace ChatRoom.Data
                 .HasForeignKey(t => t.ChatRoomId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            if (seedDb)
+            if (this.seedDb)
             {
                 ChatRoomSeed.SeedDatabase(builder);
             }
-
-            base.OnModelCreating(builder);
         }
     }
 }

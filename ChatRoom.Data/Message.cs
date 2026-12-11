@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -19,12 +19,12 @@ namespace ChatRoom.Data
         [ForeignKey(nameof(ChatRoom))]
         public int ChatRoomId { get; set; }
 
-        public ChatRoom ChatRoom { get; init; } = null!;
+        public ChatRoom ChatRoom { get; set; } = null!;
 
         [Required]
         [ForeignKey(nameof(Owner))]
         public string OwnerId { get; set; } = null!;
 
-        public ChatUser Owner { get; init; } = null!;
+        public ChatUser Owner { get; set; } = null!;
     }
 }

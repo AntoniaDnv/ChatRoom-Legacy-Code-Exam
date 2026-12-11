@@ -15,8 +15,17 @@ namespace ChatRoom.Tests
         {
             // Instantiate the testing db with a db context
             this.testDb = new TestDb();
-            this.dbContext = testDb.CreateDbContext();
+            this.dbContext = this.testDb.CreateDbContext();
         }
+
+        [TearDown]
+        public void TearDownBase()
+        {
+            this.dbContext.Dispose();
+        }
+
+        /// <summary>A separate context, so assertions read persisted data, not tracked entities.</summary>
+        protected ApplicationDbContext CreateAssertContext()
+            => this.testDb.CreateDbContext();
     }
 }
-

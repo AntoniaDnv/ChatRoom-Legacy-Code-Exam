@@ -1,7 +1,8 @@
 ﻿using System.Linq;
-using System.Security.Claims;
+using System.Threading.Tasks;
 
-using ChatRoom.Data;
+using ChatRoom.Services.Contracts;
+using ChatRoom.Services.Models;
 using ChatRoom.WebApp.Claims;
 using ChatRoom.WebApp.Models.Message;
 
@@ -12,37 +13,35 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 namespace ChatRoom.WebApp.Controllers
 {
     [Authorize]
+    [AutoValidateAntiforgeryToken]
     public class MessagesController : Controller
     {
-        private readonly ApplicationDbContext dbContext;
+        private readonly IMessageService messageService;
 
-        public MessagesController(ApplicationDbContext context)
+        public MessagesController(IMessageService messageService)
         {
-            this.dbContext = context;
+            this.messageService = messageService;
         }
 
         [HttpPost]
-        public IActionResult Create(int chatRoomId, MessageFormModel model)
+        public async Task<IActionResult> Create(int chatRoomId, MessageFormModel model)
         {
             if (!this.ModelState.IsValid)
             {
-                foreach (ModelError error in this.ModelState.Values.SelectMany(entry => entry.Errors))
-                {
-                    this.TempData["Error"] = error.ErrorMessage;
-                }
+                ModelError error = this.ModelState.Values.SelectMany(entry => entry.Errors).LastOrDefault();
+                this.TempData["Error"] = error?.ErrorMessage;
 
                 return this.RedirectToAction("Details", "ChatRoom", new { id = chatRoomId });
             }
 
-            Message message = new Message
+            OperationResult result = await this.messageService.SaveMessageAsync(chatRoomId, this.User.Id(), model.NewMessage);
+            switch (result)
             {
-                Content = model.NewMessage,
-                ChatRoomId = chatRoomId,
-                OwnerId = this.User.Id()
-            };
-
-            this.dbContext.Messages.Add(message);
-            this.dbContext.SaveChanges();
+                case OperationResult.RoomNotFound:
+                    return this.NotFound();
+                case OperationResult.NotMember:
+                    return this.Unauthorized();
+            }
 
             return this.RedirectToAction("Details", "ChatRoom", new { id = chatRoomId });
         }
